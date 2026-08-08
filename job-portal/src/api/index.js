@@ -1,0 +1,101 @@
+export const BASE_URL = "http://localhost:8080";
+
+// ---- internal helper -------------------------------------------------
+
+async function request(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
+  } catch (err) {
+    // Network-level failure (server down, CORS, etc.)
+    throw new Error(
+      "Could not reach the server. Is the API running on http://localhost:8080?"
+    );
+  }
+
+  if (!res.ok) {
+    let message = `Request failed with status ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body?.message) message = body.message;
+    } catch {
+      // response wasn't JSON, ignore
+    }
+    throw new Error(message);
+  }
+
+  // DELETE requests may return no content
+  if (res.status === 204) return null;
+
+  return res.json();
+}
+
+// ---- jobs --------------------------------------------------------------
+
+export function getJobs(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return request(`/jobs${query ? `?${query}` : ""}`);
+}
+
+export function getJob(id) {
+  return request(`/jobs/${id}`);
+}
+
+export function createJob(job) {
+  return request("/jobs", {
+    method: "POST",
+    body: JSON.stringify(job),
+  });
+}
+
+export function deleteJob(id) {
+  return request(`/jobs/${id}`, { method: "DELETE" });
+}
+
+// ---- companies -----------------------------------------------------------
+
+export function getCompanies() {
+  return request("/companies");
+}
+
+export function getCompany(id) {
+  return request(`/companies/${id}`);
+}
+
+export function createCompany(company) {
+  return request("/companies", {
+    method: "POST",
+    body: JSON.stringify(company),
+  });
+}
+
+export function deleteCompany(id) {
+  return request(`/companies/${id}`, { method: "DELETE" });
+}
+
+// ---- applications --------------------------------------------------------
+
+export function getApplications() {
+  return request("/applications");
+}
+
+export function getApplicationsByUser(userId) {
+  return request(`/applications/user/${userId}`);
+}
+
+export function applyToJob({ user_id, job_id }) {
+  return request("/applications", {
+    method: "POST",
+    body: JSON.stringify({ user_id, job_id }),
+  });
+}
+
+export function updateApplicationStatus(id, status) {
+  return request(`/applications/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ status }),
+  });
+}
