@@ -7,7 +7,7 @@ router.get('/', async (req, res) => {
    try {
     if ( location ) {
         const result = await pool.query(
-            `SELECT j.*, j.salary::INTEGER AS salary, c.name AS company
+            `SELECT j.*, j.salary::INTEGER AS salary, c.name AS company_name
              FROM jobs j
              JOIN companies c ON j.company_id = c.id
              WHERE j.location = $1
@@ -18,7 +18,7 @@ router.get('/', async (req, res) => {
     }
 
     const result = await pool.query(
-        `SELECT j.*, j.salary::INTEGER AS salary, c.name AS company
+        `SELECT j.*, j.salary::INTEGER AS salary, c.name AS company_name
         FROM jobs j
         JOIN companies c ON j.company_id = c.id
         ORDER BY j.created_at DESC`
@@ -34,7 +34,7 @@ router.get('/:id', async (req, res) => {
 
     try {
         const result = await pool.query(
-            `SELECT j.*, j.salary::INTEGER AS salary, c.name AS company
+            `SELECT j.*, j.salary::INTEGER AS salary, c.name AS company_name
             FROM jobs j
             JOIN companies c ON j.company_id = c.id
             WHERE j.id = $1`,
@@ -52,7 +52,7 @@ router.get('/:id', async (req, res) => {
 })
 
 router.post('/', async (req, res) => {
-    const { title, description, location, salary, type, company_id } = req.body
+    const { title, description, location, salary, type, company_id, skills } = req.body
 
     if (!title || !description || !location || !salary || !type || !company_id) {
         return res.status(400).json({ error: 'ALL fields are required' })
@@ -60,10 +60,10 @@ router.post('/', async (req, res) => {
 
     try {
         const result = await pool.query(
-            `INSERT INTO jobs (title, description,location, salary, type, company_id)
-            VALUES ($1, $2, $3, $4, $5, $6)
+            `INSERT INTO jobs (title, description, location, salary, type, company_id, skills)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
             RETURNING *, salary::INTEGER AS salary`,
-            [title, description, location, salary, type, company_id]
+            [title, description, location, salary, type, company_id, skills || null]
         )
 
         res.status(201).json(result.rows[0])

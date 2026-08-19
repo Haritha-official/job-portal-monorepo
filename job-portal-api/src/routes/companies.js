@@ -36,24 +36,41 @@ router.get('/:id', async (req, res) => {
 })
 
 // POST /companies
+// owner_user_id (optional): if provided, that user's `company_id` is set to
+// the newly created company, linking a "company" role account to it.
 router.post('/', async (req, res) => {
-  const { name, location, description, website } = req.body
+  const { name, location, description, website, owner_user_id } = req.body
 
   if (!name || !location || !description || !website) {
     return res.status(400).json({ error: 'All fields are required' })
   }
 
+  const client = await pool.connect()
   try {
-    const result = await pool.query(
+    await client.query('BEGIN')
+
+    const companyResult = await client.query(
       `INSERT INTO companies (name, location, description, website)
        VALUES ($1, $2, $3, $4)
        RETURNING *`,
       [name, location, description, website]
     )
+    const company = companyResult.rows[0]
 
-    res.status(201).json(result.rows[0])
+    if (owner_user_id) {
+      await client.query(
+        'UPDATE users SET company_id = $1 WHERE id = $2',
+        [company.id, owner_user_id]
+      )
+    }
+
+    await client.query('COMMIT')
+    res.status(201).json(company)
   } catch (err) {
+    await client.query('ROLLBACK')
     res.status(500).json({ error: err.message })
+  } finally {
+    client.release()
   }
 })
 

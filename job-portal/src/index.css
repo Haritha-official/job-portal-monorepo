@@ -583,3 +583,205 @@ tbody tr:hover {
     margin-bottom: 2px;
   }
 }
+
+/* ==== Add all of this to your existing stylesheet (e.g. index.css / App.css) ==== */
+
+/* ---- Auth pages (Login/Signup) ---- */
+.auth-page {
+  display: flex;
+  justify-content: center;
+  padding: 40px 16px;
+}
+
+.auth-page-card {
+  width: 100%;
+  max-width: 380px;
+}
+
+.auth-switch-link {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.radio-group {
+  display: flex;
+  gap: 16px;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.field-hint {
+  font-size: 0.8rem;
+  opacity: 0.65;
+  margin-top: 4px;
+}
+
+/* ---- Profile menu (navbar) ---- */
+.profile-menu-guest {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.btn-sm {
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+.profile-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.profile-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.profile-menu-trigger:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.profile-name {
+  font-weight: 500;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.profile-role-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 180px;
+  padding: 6px;
+  z-index: 50;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-dropdown-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.profile-dropdown-item:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 640px) {
+  .profile-dropdown {
+    right: auto;
+    left: 0;
+  }
+  .profile-name {
+    display: none;
+  }
+}
+
+/* ---- Skill matching pills ---- */
+.skill-match-row {
+  margin-top: 10px;
+}
+
+.skill-match-summary {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.skill-match-summary.matched {
+  color: #16a34a;
+}
+
+.skill-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skill-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.skill-pill.matched {
+  background: #dcfce7;
+  color: #16a34a;
+  border-color: #86efac;
+  font-weight: 600;
+}
+
+.job-skills-block {
+  margin: 16px 0;
+}
+
+.job-skills-block h4 {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+/* ---- Delete button ---- */
+.btn-danger {
+  background: #dc2626;
+  color: white;
+  border: none;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}

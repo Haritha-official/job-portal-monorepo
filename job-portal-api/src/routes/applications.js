@@ -91,7 +91,7 @@ router.put('/:id', async (req, res) => {
   }
 })
 
-// GET /applications/user/:user_id  (all applications by one user)
+// GET /applications/user/:user_id  (all applications by one jobseeker)
 router.get('/user/:user_id', async (req, res) => {
   const { user_id } = req.params
 
@@ -99,6 +99,7 @@ router.get('/user/:user_id', async (req, res) => {
     const result = await pool.query(
       `SELECT
          a.id,
+         a.job_id,
          a.status,
          a.applied_at,
          j.title AS job_title,
@@ -109,6 +110,33 @@ router.get('/user/:user_id', async (req, res) => {
        WHERE a.user_id = $1
        ORDER BY a.applied_at DESC`,
       [user_id]
+    )
+
+    res.json(result.rows)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+// GET /applications/company/:company_id  (all applications to jobs owned by one company)
+router.get('/company/:company_id', async (req, res) => {
+  const { company_id } = req.params
+
+  try {
+    const result = await pool.query(
+      `SELECT
+         a.id,
+         a.job_id,
+         a.status,
+         a.applied_at,
+         u.name AS applicant_name,
+         j.title AS job_title
+       FROM applications a
+       JOIN jobs j ON a.job_id = j.id
+       JOIN users u ON a.user_id = u.id
+       WHERE j.company_id = $1
+       ORDER BY a.applied_at DESC`,
+      [company_id]
     )
 
     res.json(result.rows)

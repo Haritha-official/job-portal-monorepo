@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { getJob, getApplicationsByUser, applyToJob } from "../api";
-
-const CURRENT_USER_ID = 1; // hardcoded until auth exists
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { getJob, getApplicationsByUser, applyToJob, deleteJob } from "../api";
+import { getCurrentUser } from "../currentUser";
+import { matchSkills } from "../skillMatch";
 
 function formatSalary(salary) {
   if (salary === null || salary === undefined || salary === "") return null;
@@ -22,6 +22,8 @@ function formatType(type) {
 
 export default function JobDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const user = getCurrentUser();
 
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,6 +32,9 @@ export default function JobDetailPage() {
   const [alreadyApplied, setAlreadyApplied] = useState(false);
   const [applying, setApplying] = useState(false);
   const [applyError, setApplyError] = useState(null);
+
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +45,9 @@ export default function JobDetailPage() {
       try {
         const [jobData, myApplications] = await Promise.all([
           getJob(id),
-          getApplicationsByUser(CURRENT_USER_ID).catch(() => []),
+          user?.role === "jobseeker"
+            ? getApplicationsByUser(user.id).catch(() => [])
+            : Promise.resolve([]),
         ]);
         if (cancelled) return;
         setJob(jobData);
@@ -59,18 +66,37 @@ export default function JobDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, user?.id, user?.role]);
 
   async function handleApply() {
+    if (!user) {
+      setApplyError("Sign in first before applying.");
+      return;
+    }
+
     setApplying(true);
     setApplyError(null);
     try {
-      await applyToJob({ user_id: CURRENT_USER_ID, job_id: Number(id) });
+      await applyToJob({ user_id: user.id, job_id: Number(id) });
       setAlreadyApplied(true);
     } catch (err) {
       setApplyError(err.message);
     } finally {
       setApplying(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm("Delete this job posting? This can't be undone.")) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteJob(id);
+      navigate("/");
+    } catch (err) {
+      setDeleteError(err.message);
+      setDeleting(false);
     }
   }
 
@@ -92,6 +118,13 @@ export default function JobDetailPage() {
   }
 
   const salary = formatSalary(job.salary);
+  const isOwner = user?.role === "company" && user.company_id === job.company_id;
+  const isJobseeker = user?.role === "jobseeker";
+
+  const showSkillMatch = isJobseeker && job.skills;
+  const { matched, unmatched } = showSkillMatch
+    ? matchSkills(job.skills, user.skills)
+    : { matched: [], unmatched: [] };
 
   return (
     <div>
@@ -109,25 +142,95 @@ export default function JobDetailPage() {
           {salary && <span className="pill">{salary}</span>}
         </div>
 
+        {job.skills && (
+          <div className="job-skills-block">
+            <h4>Skills required</h4>
+            <div className="skill-pills">
+              {showSkillMatch ? (
+                <>
+                  {matched.map((skill) => (
+                    <span key={skill} className="skill-pill matched">
+                      ✓ {skill}
+                    </span>
+                  ))}
+                  {unmatched.map((skill) => (
+                    <span key={skill} className="skill-pill">
+                      {skill}
+                    </span>
+                  ))}
+                </>
+              ) : (
+                job.skills
+                  .split(",")
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .map((skill) => (
+                    <span key={skill} className="skill-pill">
+                      {skill}
+                    </span>
+                  ))
+              )}
+            </div>
+            {showSkillMatch && matched.length > 0 && (
+              <p className="skill-match-summary matched" style={{ marginTop: 8 }}>
+                ✓ You match {matched.length} of {matched.length + unmatched.length}{" "}
+                required skills
+              </p>
+            )}
+          </div>
+        )}
+
         <p className="description">{job.description}</p>
 
-        {alreadyApplied ? (
-          <span className="applied-badge">✓ Already Applied</span>
-        ) : (
-          <>
+        {isJobseeker &&
+          (alreadyApplied ? (
+            <span className="applied-badge">✓ Already Applied</span>
+          ) : (
+            <>
+              <button
+                className="btn btn-primary"
+                onClick={handleApply}
+                disabled={applying}
+              >
+                {applying ? "Applying..." : "Apply Now"}
+              </button>
+              {applyError && (
+                <div className="state-message error" style={{ padding: "12px 0 0" }}>
+                  {applyError}
+                </div>
+              )}
+            </>
+          ))}
+
+        {!user && (
+          <div className="state-message" style={{ padding: "12px 0 0" }}>
+            Sign in as a job seeker to apply.
+          </div>
+        )}
+
+        {user && !isJobseeker && !isOwner && (
+          <div className="state-message" style={{ padding: "12px 0 0" }}>
+            {user.role === "company"
+              ? "Company accounts can't apply to jobs."
+              : "Your session looks out of date — log out and log back in to continue."}
+          </div>
+        )}
+
+        {isOwner && (
+          <div style={{ marginTop: 16 }}>
             <button
-              className="btn btn-primary"
-              onClick={handleApply}
-              disabled={applying}
+              className="btn btn-danger"
+              onClick={handleDelete}
+              disabled={deleting}
             >
-              {applying ? "Applying..." : "Apply Now"}
+              {deleting ? "Deleting..." : "Delete this job posting"}
             </button>
-            {applyError && (
+            {deleteError && (
               <div className="state-message error" style={{ padding: "12px 0 0" }}>
-                {applyError}
+                {deleteError}
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </div>

@@ -1,15 +1,25 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-
-const LINKS = [
-  { to: "/", label: "Jobs" },
-  { to: "/companies", label: "Companies" },
-  { to: "/post-job", label: "Post a Job" },
-  { to: "/applications", label: "Applications" },
-];
+import ProfileMenu from "./ProfileMenu.jsx";
+import { getCurrentUser, onCurrentUserChange } from "../currentUser";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState(getCurrentUser());
+
+  useEffect(() => {
+    return onCurrentUserChange(() => setUser(getCurrentUser()));
+  }, []);
+
+  const isCompany = user?.role === "company";
+
+  const links = [
+    { to: "/", label: "Jobs" },
+    { to: "/companies", label: "Companies" },
+    ...(isCompany ? [{ to: "/post-job", label: "Post a Job" }] : []),
+    ...(isCompany ? [{ to: "/post-company", label: "Post a Company" }] : []),
+    { to: "/applications", label: "Applications" },
+  ];
 
   return (
     <nav className="navbar">
@@ -28,7 +38,7 @@ export default function Navbar() {
         </button>
 
         <div className={`navbar-links ${open ? "open" : ""}`}>
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
@@ -42,6 +52,8 @@ export default function Navbar() {
             </NavLink>
           ))}
         </div>
+
+        <ProfileMenu />
       </div>
     </nav>
   );

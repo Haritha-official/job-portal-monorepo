@@ -10,7 +10,6 @@ async function request(path, options = {}) {
       ...options,
     });
   } catch (err) {
-    // Network-level failure (server down, CORS, etc.)
     throw new Error(
       "Could not reach the server. Is the API running on http://localhost:8080?"
     );
@@ -21,14 +20,42 @@ async function request(path, options = {}) {
     try {
       const body = await res.json();
       if (body?.message) message = body.message;
+      if (body?.error) message = body.error;
     } catch {
       // response wasn't JSON, ignore
     }
     throw new Error(message);
   }
 
-  // DELETE requests may return no content
   if (res.status === 204) return null;
+
+  return res.json();
+}
+
+// request variant that doesn't force JSON headers - needed for file uploads
+async function requestFormData(path, formData, options = {}) {
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      body: formData,
+      ...options,
+    });
+  } catch (err) {
+    throw new Error(
+      "Could not reach the server. Is the API running on http://localhost:8080?"
+    );
+  }
+
+  if (!res.ok) {
+    let message = `Request failed with status ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body?.error) message = body.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(message);
+  }
 
   return res.json();
 }
@@ -65,10 +92,10 @@ export function getCompany(id) {
   return request(`/companies/${id}`);
 }
 
-export function createCompany(company) {
+export function createCompany(company, ownerUserId) {
   return request("/companies", {
     method: "POST",
-    body: JSON.stringify(company),
+    body: JSON.stringify({ ...company, owner_user_id: ownerUserId }),
   });
 }
 
@@ -86,6 +113,10 @@ export function getApplicationsByUser(userId) {
   return request(`/applications/user/${userId}`);
 }
 
+export function getApplicationsByCompany(companyId) {
+  return request(`/applications/company/${companyId}`);
+}
+
 export function applyToJob({ user_id, job_id }) {
   return request("/applications", {
     method: "POST",
@@ -98,4 +129,43 @@ export function updateApplicationStatus(id, status) {
     method: "PUT",
     body: JSON.stringify({ status }),
   });
+}
+
+// ---- users / auth / profile -----------------------------------------------
+
+export function signup({ name, email, password, role }) {
+  return request("/users", {
+    method: "POST",
+    body: JSON.stringify({ name, email, password, role }),
+  });
+}
+
+export function login({ email, password }) {
+  return request("/users/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function getUser(id) {
+  return request(`/users/${id}`);
+}
+
+export function updateProfile(id, { skills, is_fresher, job_type_preference }) {
+  return request(`/users/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ skills, is_fresher, job_type_preference }),
+  });
+}
+
+export function uploadResume(userId, file) {
+  const formData = new FormData();
+  formData.append("resume", file);
+  return requestFormData(`/users/${userId}/resume`, formData, {
+    method: "POST",
+  });
+}
+
+export function getResumeDownloadUrl(userId) {
+  return `${BASE_URL}/users/${userId}/resume`;
 }

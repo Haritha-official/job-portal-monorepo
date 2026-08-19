@@ -6,6 +6,7 @@ const pool = require('./db')
 const jobRouter = require('./routes/jobs')
 const companiesRouter = require('./routes/companies')
 const applicationsRouter = require('./routes/applications')
+const usersRouter = require('./routes/users')
 
 const app = express()
 const PORT = process.env.PORT || 8080
@@ -29,6 +30,7 @@ app.get('/test', async (req, res) => {
 app.use('/jobs', jobRouter)
 app.use('/companies', companiesRouter)
 app.use('/applications', applicationsRouter)
+app.use('/users', usersRouter)
 
 app.listen(PORT, () => {
     console.log(`Job Portal API running on http://localhost:${PORT}`)

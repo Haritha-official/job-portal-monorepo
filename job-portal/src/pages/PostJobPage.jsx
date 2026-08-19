@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { createJob, getCompanies } from "../api";
+import { createJob, getCompany } from "../api";
+import { getCurrentUser } from "../currentUser";
 
 const EMPTY_FORM = {
   title: "",
@@ -7,24 +8,49 @@ const EMPTY_FORM = {
   location: "",
   salary: "",
   type: "",
-  company_id: "",
+  skills: "",
 };
 
 export default function PostJobPage() {
+  const user = getCurrentUser();
+
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [success, setSuccess] = useState(false);
 
-  const [companies, setCompanies] = useState([]);
-  const [companiesError, setCompaniesError] = useState(null);
+  const [company, setCompany] = useState(null);
+  const [companyError, setCompanyError] = useState(null);
 
   useEffect(() => {
-    getCompanies()
-      .then((data) => setCompanies(Array.isArray(data) ? data : []))
-      .catch((err) => setCompaniesError(err.message));
-  }, []);
+    if (!user?.company_id) return;
+    getCompany(user.company_id)
+      .then(setCompany)
+      .catch((err) => setCompanyError(err.message));
+  }, [user?.company_id]);
+
+  if (!user) {
+    return (
+      <div className="state-message">
+        Sign in as a company account to post a job.
+      </div>
+    );
+  }
+  if (user.role !== "company") {
+    return (
+      <div className="state-message">
+        Only company accounts can post jobs.
+      </div>
+    );
+  }
+  if (!user.company_id) {
+    return (
+      <div className="state-message">
+        Set up your company profile first, then come back to post a job.
+      </div>
+    );
+  }
 
   function handleChange(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -38,7 +64,6 @@ export default function PostJobPage() {
     if (!form.salary || Number(form.salary) <= 0)
       next.salary = "Enter a valid salary.";
     if (!form.type) next.type = "Select a job type.";
-    if (!form.company_id) next.company_id = "Select a company.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -58,7 +83,8 @@ export default function PostJobPage() {
         location: form.location.trim(),
         salary: Number(form.salary),
         type: form.type,
-        company_id: Number(form.company_id),
+        company_id: user.company_id,
+        skills: form.skills.trim() || null,
       });
       setSuccess(true);
       setForm(EMPTY_FORM);
@@ -74,7 +100,10 @@ export default function PostJobPage() {
     <div>
       <div className="page-header">
         <h1>Post a Job</h1>
-        <p>Fill in the details below to list a new opening.</p>
+        <p>
+          Posting as{" "}
+          <strong>{company?.name || companyError || "your company"}</strong>
+        </p>
       </div>
 
       <form className="form-card" onSubmit={handleSubmit} noValidate>
@@ -151,27 +180,17 @@ export default function PostJobPage() {
         </div>
 
         <div className="form-field">
-          <label htmlFor="company_id">Company</label>
-          <select
-            id="company_id"
-            value={form.company_id}
-            onChange={(e) => handleChange("company_id", e.target.value)}
-          >
-            <option value="">Select company</option>
-            {companies.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          {errors.company_id && (
-            <div className="field-error">{errors.company_id}</div>
-          )}
-          {companiesError && (
-            <div className="field-error">
-              Couldn't load companies: {companiesError}
-            </div>
-          )}
+          <label htmlFor="skills">Required Skills (comma-separated)</label>
+          <input
+            id="skills"
+            type="text"
+            placeholder="React, Node.js, SQL"
+            value={form.skills}
+            onChange={(e) => handleChange("skills", e.target.value)}
+          />
+          <p className="field-hint">
+            Optional — lets job seekers see which of their skills match.
+          </p>
         </div>
 
         <button className="btn btn-primary" type="submit" disabled={submitting}>

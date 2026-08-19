@@ -1,24 +1,42 @@
 import { useEffect, useState } from "react";
-import { getApplications, updateApplicationStatus } from "../api";
+import {
+  getApplicationsByUser,
+  getApplicationsByCompany,
+  updateApplicationStatus,
+} from "../api";
 import StatusBadge from "../components/StatusBadge.jsx";
+import { getCurrentUser } from "../currentUser";
 
 const STATUSES = ["pending", "accepted", "rejected"];
 
 export default function ApplicationsPage() {
+  const user = getCurrentUser();
+
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
 
+  const isCompany = user?.role === "company";
+  const isJobseeker = user?.role === "jobseeker";
+
   useEffect(() => {
+    if (!user) return;
     load();
-  }, []);
+  }, [user?.id, user?.role, user?.company_id]);
 
   async function load() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getApplications();
+      let data;
+      if (isCompany && user.company_id) {
+        data = await getApplicationsByCompany(user.company_id);
+      } else if (isJobseeker) {
+        data = await getApplicationsByUser(user.id);
+      } else {
+        data = [];
+      }
       setApplications(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message);
@@ -30,14 +48,12 @@ export default function ApplicationsPage() {
   async function handleStatusChange(id, status) {
     const previous = applications;
     setUpdatingId(id);
-    // optimistic update
     setApplications((apps) =>
       apps.map((a) => (a.id === id ? { ...a, status } : a))
     );
     try {
       await updateApplicationStatus(id, status);
     } catch (err) {
-      // revert on failure
       setApplications(previous);
       setError(err.message);
     } finally {
@@ -45,11 +61,39 @@ export default function ApplicationsPage() {
     }
   }
 
+  if (!user) {
+    return (
+      <div>
+        <div className="page-header">
+          <h1>Applications</h1>
+        </div>
+        <div className="state-message">Sign in to view applications.</div>
+      </div>
+    );
+  }
+
+  if (isCompany && !user.company_id) {
+    return (
+      <div>
+        <div className="page-header">
+          <h1>Applications</h1>
+        </div>
+        <div className="state-message">
+          Set up your company profile first to see applications to your jobs.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="page-header">
         <h1>Applications</h1>
-        <p>All applications submitted across every job posting.</p>
+        <p>
+          {isCompany
+            ? "Applications submitted to your job postings."
+            : "Jobs you've applied to."}
+        </p>
       </div>
 
       {loading && (
@@ -74,38 +118,44 @@ export default function ApplicationsPage() {
           <table>
             <thead>
               <tr>
-                <th>Applicant</th>
+                {isCompany && <th>Applicant</th>}
                 <th>Job</th>
-                <th>Company</th>
+                {isJobseeker && <th>Company</th>}
                 <th>Status</th>
-                <th>Update</th>
+                {isCompany && <th>Update</th>}
               </tr>
             </thead>
             <tbody>
               {applications.map((app) => (
                 <tr key={app.id}>
-                  <td data-label="Applicant">{app.applicant_name}</td>
+                  {isCompany && (
+                    <td data-label="Applicant">{app.applicant_name}</td>
+                  )}
                   <td data-label="Job">{app.job_title}</td>
-                  <td data-label="Company">{app.company_name}</td>
+                  {isJobseeker && (
+                    <td data-label="Company">{app.company_name}</td>
+                  )}
                   <td data-label="Status">
                     <StatusBadge status={app.status} />
                   </td>
-                  <td data-label="Update">
-                    <select
-                      className="status-select"
-                      value={app.status || "pending"}
-                      disabled={updatingId === app.id}
-                      onChange={(e) =>
-                        handleStatusChange(app.id, e.target.value)
-                      }
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
+                  {isCompany && (
+                    <td data-label="Update">
+                      <select
+                        className="status-select"
+                        value={app.status || "pending"}
+                        disabled={updatingId === app.id}
+                        onChange={(e) =>
+                          handleStatusChange(app.id, e.target.value)
+                        }
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

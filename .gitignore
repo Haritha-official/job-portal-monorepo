@@ -1,8 +1,9 @@
-node_modules/
 job-portal/node_modules/
 job-portal-api/node_modules/
 .env
 job-portal-api/.env
 dist/
 build/
-job-portal-api/desktop.ini
+**/desktop.ini
+uploads/
+.DS_Store
